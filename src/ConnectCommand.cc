@@ -139,7 +139,10 @@ bool ConnectCommand::processSocks5()
     socks5RecvExpected_ = 2;
     socks5State_ = 1;
     socks5ConnectRequest_.assign("\x05\x01\x00", 3);
-    std::array<char, 16> address;
+    // `inetPton` writes an `in_addr`/`in6_addr` through the buffer, so it must
+    // be aligned for those types; a plain `char[16]` only guarantees 1 byte and
+    // traps under clang's alignment sanitizer (Debug builds).
+    alignas(16) std::array<char, 16> address{};
     if (getRequest()->isIPv6LiteralAddress() &&
         inetPton(AF_INET6, host.c_str(), address.data()) == 0) {
       socks5ConnectRequest_.push_back('\x04');
